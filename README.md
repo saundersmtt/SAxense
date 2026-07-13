@@ -27,6 +27,20 @@ SAxense … | tee -p -- $(ls /sys/devices/virtual/misc/uhid/0005:054C:{0CE6,0DF2
 
 This POC has been R&D'd in under two weeks without having access to any documentation/sources or ever touching a PS (physical or remote). Was it really [that hard](https://github.com/torvalds/linux/commit/51151098d7ab832f2a8b8f5c51fe224a9c98fdd5), Sony?
 
+### SAdsx — adaptive triggers via DualSenseX-compatible UDP
+
+`SAdsx` drives the DualSense's adaptive triggers by listening on the same `127.0.0.1:6969` UDP port and `{"instructions":[{"type":"...","parameters":[...]}]}` JSON protocol that [DualSenseX](https://github.com/Paliverse/DualSenseX) uses on Windows. Any existing DSX-integrated game mod that fires UDP packets at that port — including under Proton, since it's just loopback networking — should work against it unmodified.
+
+```sh
+dev="$(ls /sys/devices/virtual/misc/uhid/0005:054C:{0CE6,0DF2}.*/hidraw | sed 's|^|/dev/|' | head -1)"
+./SAdsx "$dev"
+```
+
+Only the `TriggerUpdate` instruction is implemented so far. Anything else is logged to stderr rather than guessed at, so support for lightbar/LED instructions etc. can be added from real captured traffic instead of speculation.
+
+> [!NOTE]
+> The trigger-effect byte encodings (Off/Feedback/Weapon/Bow/Galloping/Vibration/Machine) are taken from [nowrep/dualsensectl](https://github.com/nowrep/dualsensectl), a known-working Linux tool. The mapping from DSX's 19 named trigger modes onto those seven HID effects is this project's own best effort — most map directly, but `GameCube` and `Choppy` have no official HID equivalent and are approximated. This hasn't been validated against physical hardware yet; if a mode feels off, please open an issue with which mode/game it was.
+
 ### Special thanks:
 * @streetpea & a ‘someone else’ — for providing additional valuable [clues](https://github.com/streetpea/chiaki-ng/blob/0d26d1101e98e69adce100dd30e94eb7da8e1318/gui/src/streamsession.cpp#L1731) on the haptics PCM format.
 

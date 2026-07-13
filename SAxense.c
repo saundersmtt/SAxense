@@ -16,22 +16,12 @@
 #include <stdbool.h>
 #include <sys/mman.h>
 
+#include "crc32.h"
+
 #define REPORT_SIZE	141
 #define REPORT_ID	0x32
 #define SAMPLE_SIZE	64
 #define SAMPLE_RATE	3000
-
-uint32_t crc32(const uint8_t* data, size_t size) {
-	uint32_t crc = ~0xEADA2D49;  // 0xA2 seed
-
-	while (size--) {
-		crc ^= *data++;
-		for (unsigned i = 0; i < 8; i++)
-			crc = ((crc >> 1) ^ (0xEDB88320 & -(crc & 1)));
-	}
-
-	return ~crc;
-}
 
 typedef struct __attribute__((packed)) packet {
 	uint8_t pid :6;
@@ -64,7 +54,7 @@ static void proc(int) {
 	if (!fread_unlocked(sample, sizeof(*sample), SAMPLE_SIZE, stdin)) exit(0);
 
 	(*ii)++;
-	report->crc = crc32((void*)report, 1+sizeof(report->payload));
+	report->crc = ds_bt_crc32((void*)report, 1+sizeof(report->payload));
 }
 
 int main() {
